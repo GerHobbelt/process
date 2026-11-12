@@ -82,11 +82,11 @@ struct process_io_binding
   process_io_binding() = default;
 
   template<typename Stream>
-  process_io_binding(Stream && str, decltype(std::declval<Stream>().native_handle()) = nullptr)
+  process_io_binding(Stream && str, decltype(std::declval<Stream>().native_handle())* = nullptr)
       : process_io_binding(str.native_handle())
   {}
 
-  process_io_binding(FILE * f) : process_io_binding(::_get_osfhandle(_fileno(f))) {}
+  process_io_binding(FILE * f) : process_io_binding(reinterpret_cast<HANDLE>(::_get_osfhandle(_fileno(f)))) {}
   process_io_binding(HANDLE h) : h{h, get_flags(h)} {}
   process_io_binding(std::nullptr_t) : process_io_binding(filesystem::path("NUL")) {}
   template<typename T, typename = typename std::enable_if<std::is_same<T, filesystem::path>::value>::type>
@@ -166,9 +166,34 @@ struct process_io_binding
   }
 
   process_io_binding() = default;
+  process_io_binding(const process_io_binding &) = delete;
+  process_io_binding & operator=(const process_io_binding &) = delete;
+
+  process_io_binding(process_io_binding && other) noexcept
+          : fd(other.fd), fd_needs_closing(other.fd), ec(other.ec)
+  {
+    other.fd = target;
+    other.fd_needs_closing = false;
+    other.ec = {};
+  }
+
+  process_io_binding & operator=(process_io_binding && other) noexcept
+  {
+    if (fd_needs_closing)
+      ::close(fd);
+
+    fd = other.fd;
+    fd_needs_closing = other.fd_needs_closing;
+    ec = other.ec;
+
+    other.fd = target;
+    other.fd_needs_closing = false;
+    other.ec = {};
+    return *this;
+  }
 
   template<typename Stream>
-  process_io_binding(Stream && str, decltype(std::declval<Stream>().native_handle()) = -1)
+  process_io_binding(Stream && str, decltype(std::declval<Stream>().native_handle()) * = nullptr)
           : process_io_binding(str.native_handle())
   {}
 
