@@ -68,7 +68,7 @@ BOOST_PROCESS_V2_END_NAMESPACE
 
 
 #if !defined(BOOST_PROCESS_VERSION)
-#define  BOOST_PROCESS_VERSION 1
+#define  BOOST_PROCESS_VERSION 2
 #endif
 
 
@@ -150,6 +150,14 @@ BOOST_PROCESS_V2_END_NAMESPACE
 #else
 #define BOOST_PROCESS_V2_DECL
 #endif
+
+#if !defined(BOOST_PROCESS_SOURCE) && !defined(BOOST_ALL_NO_LIB) && !defined(BOOST_PROCESS_NO_LIB)
+#define BOOST_LIB_NAME boost_process
+#if defined(BOOST_ALL_DYN_LINK) || defined(BOOST_PROCESS_DYN_LINK)
+#define BOOST_DYN_LINK
+#endif
+#include <boost/config/auto_link.hpp>
+#endif 
 
 #if defined(BOOST_PROCESS_V2_POSIX)
 
